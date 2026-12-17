@@ -14,6 +14,43 @@ function parseBody(req) {
   return req.body;
 }
 
+async function notificarPorEmail(lead) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.NOTIFY_EMAIL;
+  if (!apiKey || !to) return;
+
+  const from = process.env.NOTIFY_FROM || 'Aplicações <onboarding@resend.dev>';
+  const html = `
+    <h2>Nova aplicação recebida!</h2>
+    <p><b>Nome:</b> ${lead.nome}</p>
+    <p><b>WhatsApp:</b> ${lead.whatsapp}</p>
+    <p><b>E-mail:</b> ${lead.email}</p>
+    <p><b>Nicho / Profissão:</b> ${lead.nicho || '—'}</p>
+    <p><b>Instagram:</b> ${lead.instagram || '—'}</p>
+    <p><b>Faturamento médio:</b> ${lead.faturamento || '—'}</p>
+    <hr>
+    <p><a href="https://www.weidilabruna.store/painel/">Abrir Painel de Aplicações</a></p>
+  `;
+
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: to.split(',').map((s) => s.trim()).filter(Boolean),
+        subject: `Nova aplicação: ${lead.nome}`,
+        html,
+      }),
+    });
+  } catch {
+    // Não bloqueia o cadastro do lead caso o e-mail falhe
+  }
+}
+
 function getToken() {
   if (process.env.BLOB_READ_WRITE_TOKEN) return process.env.BLOB_READ_WRITE_TOKEN;
   const entry = Object.entries(process.env).find(([k, v]) => k.endsWith('_READ_WRITE_TOKEN') && v);
@@ -67,6 +104,8 @@ export default async function handler(req, res) {
         contentType: 'application/json',
         token,
       });
+
+      await notificarPorEmail(lead);
 
       return res.status(201).json({ ok: true, id: lead.id, _arq: blob.pathname });
     }
