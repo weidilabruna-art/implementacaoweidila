@@ -532,7 +532,6 @@ background-position: initial;
 .form-feedback.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
 .form-feedback.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
 .iti{width:100%}
-input#phone.countryphone{padding-left:92px!important}
 </style>
 <script>
 (function(){
@@ -543,10 +542,8 @@ input#phone.countryphone{padding-left:92px!important}
       iti = window.intlTelInput(phoneInput, {
         initialCountry: 'br',
         preferredCountries: ['br', 'pt', 'us'],
-        separateDialCode: true,
         utilsScript: 'js/utils.min.js'
       });
-      phoneInput.style.setProperty('padding-left', '92px', 'important');
     }
   }
   if (document.readyState === 'loading') {
