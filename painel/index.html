@@ -66,9 +66,9 @@ main{padding:22px 24px;max-width:1300px;margin:0 auto}
   <main>
     <div class="kpis" id="kpis"></div>
     <div class="filtros">
-      <input id="busca" placeholder="Buscar por nome, @, e-mail, nicho, telemóvel…">
+      <input id="busca" placeholder="Buscar por nome, @, e-mail, nicho, WhatsApp…">
       <select id="f-status"><option value="">Todos os status</option></select>
-      <select id="f-fat"><option value="">Qualquer faturação</option></select>
+      <select id="f-fat"><option value="">Qualquer faturamento</option></select>
     </div>
     <div class="lista" id="lista"></div>
   </main>
@@ -140,11 +140,11 @@ function opcoes() {
   $("#f-status").innerHTML = '<option value="">Todos os status</option>' +
     Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("");
   const fats = [...new Set(leads.map(l => l.faturamento).filter(Boolean))];
-  $("#f-fat").innerHTML = '<option value="">Qualquer faturação</option>' +
+  $("#f-fat").innerHTML = '<option value="">Qualquer faturamento</option>' +
     fats.map(v => `<option>${esc(v)}</option>`).join("");
 }
 
-const altoValor = (l) => /3\.000|5\.000/i.test(l.faturamento || "");
+const altoValor = (l) => /20 a R\$ 50|50 a R\$ 100|Acima de R\$ 100/i.test(l.faturamento || "");
 
 function filtrados() {
   const q = $("#busca").value.toLowerCase();
@@ -163,7 +163,7 @@ function desenha() {
   $("#kpis").innerHTML = [
     ["Aplicações", leads.length],
     ["Hoje", leads.filter(l => (l.criadoEm || "").startsWith(hoje)).length],
-    ["Faturação +3k€", leads.filter(altoValor).length],
+    ["Faturamento +20k", leads.filter(altoValor).length],
     ["Sem contato", c("novo")],
     ["Reuniões", c("reuniao")],
     ["Fecharam", c("fechou")]
@@ -172,22 +172,22 @@ function desenha() {
   const L = filtrados();
   $("#lista").innerHTML = L.length ? L.map(l => {
     const tel = (l.whatsapp || "").replace(/\D/g, "");
-    const numWa = tel.startsWith("351") || tel.startsWith("55") ? tel : (tel.length === 9 ? "351" + tel : (tel.length <= 11 ? "55" + tel : tel));
-    const wa = `https://wa.me/${numWa}?text=${encodeURIComponent(`Olá, ${(l.nome || "").split(" ")[0]}! Vi a sua aplicação para a Sessão Diagnóstico Gratuita.`)}`;
+    const numWa = tel.startsWith("55") || tel.startsWith("351") ? tel : (tel.length <= 11 ? "55" + tel : tel);
+    const wa = `https://wa.me/${numWa}?text=${encodeURIComponent(`Oi, ${(l.nome || "").split(" ")[0]}! Vi a sua aplicação para a Sessão Diagnóstico Gratuita.`)}`;
     const st = STATUS[l.status] || STATUS.novo;
 
     return `<article class="lead">
       <div>
         <h3>${esc(l.nome)}</h3>
-        <div class="meta">${new Date(l.criadoEm).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" })} · ${esc(l.whatsapp)}</div>
+        <div class="meta">${new Date(l.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · ${esc(l.whatsapp)}</div>
         <div class="meta">${esc(l.instagram)} · ${esc(l.email)}</div>
-        ${altoValor(l) ? '<span class="tag quente">Faturação +3k€</span>' : ""}
+        ${altoValor(l) ? '<span class="tag quente">Faturamento +20k</span>' : ""}
         ${l.utm_source ? `<span class="tag">${esc(l.utm_source)}${l.utm_campaign ? " · " + esc(l.utm_campaign) : ""}</span>` : ""}
       </div>
       <div class="resp">
         <div><b>Nicho / Profissão:</b> ${esc(l.nicho || "—")}</div>
         <div><b>Instagram:</b> ${esc(l.instagram || "—")}</div>
-        <div><b>Faturação média:</b> ${esc(l.faturamento || "—")}</div>
+        <div><b>Faturamento médio:</b> ${esc(l.faturamento || "—")}</div>
       </div>
       <div>
         <textarea data-arq="${esc(l._arq)}" placeholder="Anotação…">${esc(l.nota)}</textarea>
