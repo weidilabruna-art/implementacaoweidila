@@ -19,7 +19,7 @@ async function notificarPorEmail(lead) {
   const to = process.env.NOTIFY_EMAIL;
   if (!apiKey || !to) return;
 
-  const from = process.env.NOTIFY_FROM || 'Aplicações <onboarding@resend.dev>';
+  const from = process.env.NOTIFY_FROM || 'Implementação Audax (Perfil Weidila) <onboarding@resend.dev>';
   const html = `
     <h2>Nova aplicação recebida!</h2>
     <p><b>Nome:</b> ${lead.nome}</p>
