@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel de aplicações · Weidila</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06141a;--card:#0c2129;--linha:#173640;--txt:#e7f2f4;--mut:#8fa9b0;--acc:#2fb8c6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:14px;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login form{width:min(360px,100%);background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:28px;display:grid;gap:12px}
+.login h1{font-size:20px}.login p{color:var(--mut);font-size:13px}
+input,select,textarea{background:#08191f;border:1px solid var(--linha);border-radius:8px;padding:10px 12px}
+.btn{background:var(--acc);color:#04191d;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}
+.btn.sec{background:transparent;color:var(--txt);border:1px solid var(--linha)}
+.btn.del{background:transparent;color:#fca5a5;border:1px solid #3f1d1d;padding:5px 10px;font-size:12px;font-weight:600}
+.erro{color:#fca5a5;font-size:13px;min-height:18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px;border-bottom:1px solid var(--linha);position:sticky;top:0;background:rgba(6,20,26,.95);backdrop-filter:blur(8px);z-index:5}
+header h1{font-size:17px}header small{color:var(--mut);font-weight:500}
+main{padding:22px 24px;max-width:1300px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:26px}.kpi span{color:var(--mut);font-size:12px}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filtros input{flex:1;min-width:200px}
+.lista{display:grid;gap:10px}
+.lead{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:1.3fr 1.4fr 1fr auto;gap:14px;align-items:start}
+.lead h3{font-size:15px}.lead .meta{color:var(--mut);font-size:12px;margin-top:3px;word-break:break-word}
+.lead .resp{font-size:12px;color:#c3d6da;display:grid;gap:4px}.lead .resp b{color:var(--mut);font-weight:500}
+.acoes{display:grid;gap:6px;justify-items:end}
+.wa{background:var(--ok);color:#03210f;text-decoration:none;border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px;text-align:center}
+.st{border-radius:99px;padding:5px 10px;font-size:12px;font-weight:600}
+.lead textarea{width:100%;min-height:60px;font-size:12px;resize:vertical}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#123540;color:#9fdbe2;margin:4px 4px 0 0}
+.quente{background:#3a2a07;color:#fcd34d}
+.vazio{color:var(--mut);text-align:center;padding:60px 0}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.lead{grid-template-columns:1fr}.acoes{justify-items:start;grid-auto-flow:column}main,header{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<section class="login" id="tela-login">
+  <form id="f-login">
+    <h1>Painel de aplicações</h1>
+    <p>Weidila · Sessão Diagnóstico Gratuita</p>
+    <input type="password" id="senha" placeholder="Senha" autocomplete="current-password" required>
+    <button class="btn">Entrar</button>
+    <p class="erro" id="erro-login"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <h1>Aplicações <small>· Weidila</small></h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn sec" id="b-atualizar">Atualizar</button>
+      <button class="btn sec" id="b-csv">Exportar CSV</button>
+      <button class="btn sec" id="b-sair">Sair</button>
+    </div>
+  </header>
+  <main>
+    <div class="kpis" id="kpis"></div>
+    <div class="filtros">
+      <input id="busca" placeholder="Buscar por nome, @, e-mail, nicho, telemóvel…">
+      <select id="f-status"><option value="">Todos os status</option></select>
+      <select id="f-fat"><option value="">Qualquer faturação</option></select>
+    </div>
+    <div class="lista" id="lista"></div>
+  </main>
+</div>
+
+<script>
+const STATUS = {
+  novo: ["Novo", "#1e3a8a", "#bfdbfe"],
+  chamado: ["Em contato", "#3a2a07", "#fcd34d"],
+  reuniao: ["Reunião marcada", "#3b0764", "#e9d5ff"],
+  fechou: ["Fechou", "#052e16", "#86efac"],
+  perdido: ["Perdido", "#3f1d1d", "#fca5a5"]
+};
+
+let senha = sessionStorage.getItem("ps_weidila") || "", leads = [];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+async function api(metodo, corpo) {
+  const r = await fetch("/api/leads", {
+    method: metodo,
+    headers: { "x-senha": senha, "content-type": "application/json" },
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) {
+    sair();
+    throw new Error("senha");
+  }
+  if (!r.ok) {
+    throw new Error(data.erro || "Erro na requisição");
+  }
+  return data;
+}
+
+function sair() {
+  sessionStorage.removeItem("ps_weidila");
+  senha = "";
+  $("#app").hidden = true;
+  $("#tela-login").hidden = false;
+}
+
+$("#f-login").onsubmit = async (e) => {
+  e.preventDefault();
+  $("#erro-login").textContent = "";
+  senha = $("#senha").value;
+  try {
+    leads = await api("GET");
+    sessionStorage.setItem("ps_weidila", senha);
+    entrar();
+  } catch (err) {
+    $("#erro-login").textContent = err.message === "senha" ? "Senha incorreta." : err.message;
+  }
+};
+
+$("#b-sair").onclick = sair;
+$("#b-atualizar").onclick = async () => {
+  try { leads = await api("GET"); opcoes(); desenha(); } catch {}
+};
+
+function entrar() {
+  $("#tela-login").hidden = true;
+  $("#app").hidden = false;
+  opcoes();
+  desenha();
+}
+
+function opcoes() {
+  $("#f-status").innerHTML = '<option value="">Todos os status</option>' +
+    Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("");
+  const fats = [...new Set(leads.map(l => l.faturamento).filter(Boolean))];
+  $("#f-fat").innerHTML = '<option value="">Qualquer faturação</option>' +
+    fats.map(v => `<option>${esc(v)}</option>`).join("");
+}
+
+const altoValor = (l) => /3\.000|5\.000/i.test(l.faturamento || "");
+
+function filtrados() {
+  const q = $("#busca").value.toLowerCase();
+  const s = $("#f-status").value;
+  const f = $("#f-fat").value;
+  return leads.filter(l =>
+    (!s || l.status === s) &&
+    (!f || l.faturamento === f) &&
+    (!q || [l.nome, l.instagram, l.email, l.nicho, l.whatsapp].join(" ").toLowerCase().includes(q))
+  );
+}
+
+function desenha() {
+  const c = (s) => leads.filter(l => l.status === s).length;
+  const hoje = new Date().toISOString().slice(0, 10);
+  $("#kpis").innerHTML = [
+    ["Aplicações", leads.length],
+    ["Hoje", leads.filter(l => (l.criadoEm || "").startsWith(hoje)).length],
+    ["Faturação +3k€", leads.filter(altoValor).length],
+    ["Sem contato", c("novo")],
+    ["Reuniões", c("reuniao")],
+    ["Fecharam", c("fechou")]
+  ].map(([t, n]) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join("");
+
+  const L = filtrados();
+  $("#lista").innerHTML = L.length ? L.map(l => {
+    const tel = (l.whatsapp || "").replace(/\D/g, "");
+    const numWa = tel.startsWith("351") || tel.startsWith("55") ? tel : (tel.length === 9 ? "351" + tel : (tel.length <= 11 ? "55" + tel : tel));
+    const wa = `https://wa.me/${numWa}?text=${encodeURIComponent(`Olá, ${(l.nome || "").split(" ")[0]}! Vi a sua aplicação para a Sessão Diagnóstico Gratuita.`)}`;
+    const st = STATUS[l.status] || STATUS.novo;
+
+    return `<article class="lead">
+      <div>
+        <h3>${esc(l.nome)}</h3>
+        <div class="meta">${new Date(l.criadoEm).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" })} · ${esc(l.whatsapp)}</div>
+        <div class="meta">${esc(l.instagram)} · ${esc(l.email)}</div>
+        ${altoValor(l) ? '<span class="tag quente">Faturação +3k€</span>' : ""}
+        ${l.utm_source ? `<span class="tag">${esc(l.utm_source)}${l.utm_campaign ? " · " + esc(l.utm_campaign) : ""}</span>` : ""}
+      </div>
+      <div class="resp">
+        <div><b>Nicho / Profissão:</b> ${esc(l.nicho || "—")}</div>
+        <div><b>Instagram:</b> ${esc(l.instagram || "—")}</div>
+        <div><b>Faturação média:</b> ${esc(l.faturamento || "—")}</div>
+      </div>
+      <div>
+        <textarea data-arq="${esc(l._arq)}" placeholder="Anotação…">${esc(l.nota)}</textarea>
+      </div>
+      <div class="acoes">
+        <a class="wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>
+        <select class="st" data-arq="${esc(l._arq)}" style="background:${st[1]};color:${st[2]};border:0">
+          ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === l.status ? "selected" : ""}>${v[0]}</option>`).join("")}
+        </select>
+        <button class="btn del" data-del="${esc(l._url || l._arq)}">Excluir</button>
+      </div>
+    </article>`;
+  }).join("") : '<p class="vazio">Nenhuma aplicação ainda.</p>';
+}
+
+document.addEventListener("change", async (e) => {
+  const a = e.target.dataset.arq;
+  if (!a) return;
+  const corpo = { _arq: a };
+  if (e.target.tagName === "SELECT") corpo.status = e.target.value;
+  else corpo.nota = e.target.value;
+  const novo = await api("PATCH", corpo);
+  leads = leads.map(l => l._arq === a ? { ...novo, _arq: a, _url: l._url } : l);
+  desenha();
+});
+
+document.addEventListener("click", async (e) => {
+  const d = e.target.dataset.del;
+  if (!d) return;
+  if (!confirm("Tem certeza que deseja excluir esta aplicação?")) return;
+  await api("DELETE", { _url: d });
+  leads = leads.filter(l => (l._url || l._arq) !== d);
+  opcoes();
+  desenha();
+});
+
+["#busca", "#f-status", "#f-fat"].forEach(s => $(s).addEventListener("input", desenha));
+
+$("#b-csv").onclick = () => {
+  const cols = ["criadoEm", "status", "nome", "whatsapp", "instagram", "email", "nicho", "faturamento", "nota", "utm_source", "utm_campaign", "utm_content"];
+  const csv = [
+    cols.join(";"),
+    ...filtrados().map(l => cols.map(c => `"${String(l[c] ?? "").replace(/"/g, '""')}"`).join(";"))
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = "aplicacoes-weidila.csv";
+  a.click();
+};
+
+if (senha) {
+  api("GET").then(d => { leads = d; entrar(); }).catch(() => {});
+}
+setInterval(() => {
+  if (senha && !$("#app").hidden) {
+    api("GET").then(d => { leads = d; desenha(); }).catch(() => {});
+  }
+}, 60000);
+</script>
+</body>
+</html>
