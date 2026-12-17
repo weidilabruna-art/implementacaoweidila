@@ -14,12 +14,19 @@ function parseBody(req) {
   return req.body;
 }
 
+function getToken() {
+  if (process.env.BLOB_READ_WRITE_TOKEN) return process.env.BLOB_READ_WRITE_TOKEN;
+  const entry = Object.entries(process.env).find(([k, v]) => k.endsWith('_READ_WRITE_TOKEN') && v);
+  return entry ? entry[1] : '';
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  const token = getToken();
+  if (!token) {
     return res.status(500).json({
-      erro: 'BLOB_READ_WRITE_TOKEN não configurado. Conecte um Vercel Blob Store no painel da Vercel.'
+      erro: 'BLOB_READ_WRITE_TOKEN não configurado. Conecte um Vercel Blob Store no painel da Vercel e faça um Redeploy.'
     });
   }
 
@@ -58,6 +65,7 @@ export default async function handler(req, res) {
         access: 'private',
         addRandomSuffix: false,
         contentType: 'application/json',
+        token,
       });
 
       return res.status(201).json({ ok: true, id: lead.id, _arq: blob.pathname });
@@ -68,13 +76,13 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET') {
-      const { blobs } = await list({ prefix: 'leads/', limit: 1000 });
+      const { blobs } = await list({ prefix: 'leads/', limit: 1000, token });
       const leads = await Promise.all(
         blobs.map(async (b) => {
           try {
             const r = await fetch(b.url, {
               cache: 'no-store',
-              headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }
+              headers: { Authorization: `Bearer ${token}` }
             });
             if (!r.ok) return null;
             const data = await r.json();
@@ -99,7 +107,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ erro: 'Referência inválida.' });
       }
 
-      const { blobs } = await list({ prefix: pathname, limit: 1 });
+      const { blobs } = await list({ prefix: pathname, limit: 1, token });
       const alvo = blobs.find((item) => item.pathname === pathname);
       if (!alvo) {
         return res.status(404).json({ erro: 'Aplicação não encontrada.' });
@@ -107,7 +115,7 @@ export default async function handler(req, res) {
 
       const r = await fetch(alvo.url, {
         cache: 'no-store',
-        headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }
+        headers: { Authorization: `Bearer ${token}` }
       });
       const atual = await r.json();
 
@@ -123,6 +131,7 @@ export default async function handler(req, res) {
         addRandomSuffix: false,
         allowOverwrite: true,
         contentType: 'application/json',
+        token,
       });
 
       return res.status(200).json({ ...atualizado, _arq: pathname });
@@ -134,7 +143,7 @@ export default async function handler(req, res) {
       if (!urlOrPath) {
         return res.status(400).json({ erro: 'Referência inválida.' });
       }
-      await del(urlOrPath);
+      await del(urlOrPath, { token });
       return res.status(200).json({ ok: true });
     }
 
