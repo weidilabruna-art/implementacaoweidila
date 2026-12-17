@@ -55,7 +55,7 @@ export default async function handler(req, res) {
       };
 
       const blob = await put(pathname, JSON.stringify(lead), {
-        access: 'public',
+        access: 'private',
         addRandomSuffix: false,
         contentType: 'application/json',
       });
@@ -72,7 +72,10 @@ export default async function handler(req, res) {
       const leads = await Promise.all(
         blobs.map(async (b) => {
           try {
-            const r = await fetch(b.url, { cache: 'no-store' });
+            const r = await fetch(b.url, {
+              cache: 'no-store',
+              headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }
+            });
             if (!r.ok) return null;
             const data = await r.json();
             return { ...data, _arq: b.pathname, _url: b.url };
@@ -102,7 +105,10 @@ export default async function handler(req, res) {
         return res.status(404).json({ erro: 'Aplicação não encontrada.' });
       }
 
-      const r = await fetch(alvo.url, { cache: 'no-store' });
+      const r = await fetch(alvo.url, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }
+      });
       const atual = await r.json();
 
       const atualizado = {
@@ -113,7 +119,7 @@ export default async function handler(req, res) {
       };
 
       await put(pathname, JSON.stringify(atualizado), {
-        access: 'public',
+        access: 'private',
         addRandomSuffix: false,
         allowOverwrite: true,
         contentType: 'application/json',
